@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>나만의 주도주 레이더</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+    body { background-color: #111317; color: #f3f4f6; padding-bottom: 40px; }
+    header { background: #1a1d24; padding: 14px 16px; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #2c313c; }
+    .title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    h1 { font-size: 18px; font-weight: 700; color: #fff; }
+    .badge { font-size: 11px; background: #2b303b; color: #9ca3af; padding: 4px 8px; border-radius: 6px; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { flex: 1; padding: 9px 4px; text-align: center; background: #252932; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: #9ca3af; cursor: pointer; border: none; word-break: keep-all; line-height: 1.3; }
+    .tab.active { background: #ef4444; color: #fff; }
+    .container { padding: 14px; }
+    .filter-bar { display: flex; justify-content: space-between; align-items: center; background: #222630; padding: 9px 12px; border-radius: 8px; margin-bottom: 12px; }
+    .filter-label { font-size: 12.5px; font-weight: 600; color: #e5e7eb; }
+    .filter-btn { background: #ef4444; color: #fff; border: none; padding: 5px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .filter-btn.off { background: #374151; color: #9ca3af; }
+    .summary-box { background: #1e222b; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid #2e3440; }
+    .summary-title { font-size: 12px; color: #9ca3af; margin-bottom: 8px; }
+    .top-themes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .theme-pill { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .theme-card { background: #1a1d24; border-radius: 12px; margin-bottom: 12px; overflow: hidden; border: 1px solid #2a2f3a; }
+    .theme-header { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .theme-name { font-size: 15px; font-weight: 700; }
+    .theme-meta { display: flex; align-items: center; gap: 8px; }
+    .stock-list { border-top: 1px solid #262b36; padding: 8px 16px; background: #15181e; }
+    .stock-item { padding: 10px 0; border-bottom: 1px solid #222630; }
+    .stock-item:last-child { border-bottom: none; }
+    .stock-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .stock-name { font-size: 14px; font-weight: 600; }
+    .stock-sub { font-size: 11.5px; color: #9ca3af; margin-left: 5px; }
+    .tag-yb { font-size: 10px; background: rgba(239, 68, 68, 0.2); color: #fca5a5; padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
+    .tag-leader { font-size: 10px; background: rgba(245, 158, 11, 0.2); color: #fcd34d; padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
+    .up { color: #f87171; font-weight: 700; font-size: 14px; }
+    .down { color: #60a5fa; font-weight: 700; font-size: 14px; }
+    .issue-tag { font-size: 12px; color: #d1d5db; background: #232732; padding: 5px 8px; border-radius: 6px; margin-top: 4px; display: inline-block; line-height: 1.4; }
+    .rank-card { background: #1a1d24; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #262b36; }
+    .rank-left { display: flex; align-items: center; gap: 10px; }
+    .rank-num { min-width: 26px; height: 26px; background: #282d38; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #e5e7eb; }
+    .rank-num.top3 { background: #ef4444; color: #fff; }
+    .inv-badge { font-size: 11.5px; color: #93c5fd; margin-top: 3px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="title-row">
+    <h1>🔥 주도주 레이더</h1>
+    <span class="badge">12/20 05:43 기준</span>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('sector', this)">오늘의 섹터별<br>주도주</button>
+    <button class="tab" onclick="switchTab('rank', this)">최근3일 거래대금<br>순위100위(양봉)</button>
+    <button class="tab" onclick="switchTab('investor', this)">외국인·기관<br>수급 상위20위</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="view-sector">
+    <div class="filter-bar">
+      <span class="filter-label">⚡ 당일 강세 필터 (양봉 + 등락률상위)</span>
+      <button id="sectorFilterBtn" class="filter-btn" onclick="toggleSectorFilter()">ON</button>
+    </div>
+    <div class="summary-box">
+      <div class="summary-title"><span>🔥 오늘 시장을 이끄는 주도 섹터·테마 TOP 3</span></div>
+      <div class="top-themes" id="topThemesBox"></div>
+    </div>
+    <div id="sectorListBox"></div>
+  </div>
+
+  <div id="view-rank" class="hidden">
+    <div class="filter-bar">
+      <span class="filter-label">🕯️ 당일 양봉 종목만 보기</span>
+      <button id="ybFilterBtn" class="filter-btn" onclick="toggleYbFilter()">ON</button>
+    </div>
+    <div id="rankListBox"></div>
+  </div>
+
+  <div id="view-investor" class="hidden">
+    <div class="summary-box" style="padding:10px 14px;">
+      <span style="font-size:12px; color:#9ca3af;">코스피·코스닥 합산 외인+기관 순매수 상위 20위 (⭐: 거래대금 상위 동시 포착)</span>
+    </div>
+    <div id="investorListBox"></div>
+  </div>
+</div>
+
+<script>
+  const rawStockData = [{"code": "000660", "name": "SK하이닉스", "sector": "반도체·HBM", "theme": "반도체·HBM", "rate": "0.00%", "rate_num": 0.0, "today_amt_num": 4646054, "today_amt": "4조 6,460억", "amt_num": 4646054, "amount3d": "4조 6,460억", "issue": "\"60만전자\" vs \"23만전자\"…SK하닉도 105만~380만원, 증권가 전망 '극과...", "yangbong": false, "top_rate": false, "rank": 1}, {"code": "005930", "name": "삼성전자", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "-0.67%", "rate_num": -0.67, "today_amt_num": 3404610, "today_amt": "3조 4,046억", "amt_num": 3404610, "amount3d": "3조 4,046억", "issue": "\"60만전자\" vs \"23만전자\"…SK하닉도 105만~380만원, 증권가 전망 '극과...", "yangbong": false, "top_rate": false, "rank": 2}, {"code": "0012G0", "name": "다비오", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+182.50%", "rate_num": 182.5, "today_amt_num": 1730873, "today_amt": "1조 7,308억", "amt_num": 1730873, "amount3d": "1조 7,308억", "issue": "거래대금 상위 수급 유입", "yangbong": true, "top_rate": true, "rank": 3}, {"code": "0091L0", "name": "엔키화이트햇", "sector": "보안·인증", "theme": "보안·인증", "rate": "-2.51%", "rate_num": -2.51, "today_amt_num": 662157, "today_amt": "6,621억", "amt_num": 662157, "amount3d": "6,621억", "issue": "거래대금 상위 수급 유입", "yangbong": true, "top_rate": false, "rank": 4}, {"code": "009150", "name": "삼성전기", "sector": "스마트폰_삼성전자관련주", "theme": "스마트폰_삼성전자관련주", "rate": "+0.41%", "rate_num": 0.41, "today_amt_num": 609140, "today_amt": "6,091억", "amt_num": 609140, "amount3d": "6,091억", "issue": "해킹범 징역 최대 20년…정부, 보안 AI 도입·해킹 처벌 강화", "yangbong": true, "top_rate": false, "rank": 5}, {"code": "402340", "name": "SK스퀘어", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "-1.25%", "rate_num": -1.25, "today_amt_num": 369885, "today_amt": "3,698억", "amt_num": 369885, "amount3d": "3,698억", "issue": "SK네트웍스는 왜 SK스퀘어의 계열사를 인수했나", "yangbong": false, "top_rate": false, "rank": 6}, {"code": "053800", "name": "안랩", "sector": "보안_인터넷", "theme": "보안_인터넷", "rate": "+4.71%", "rate_num": 4.71, "today_amt_num": 345154, "today_amt": "3,451억", "amt_num": 345154, "amount3d": "3,451억", "issue": "마이크론 호재에도 싸늘한 '삼전닉스'… SK하닉 자사주 매입마저 끝났...", "yangbong": true, "top_rate": false, "rank": 7}, {"code": "012330", "name": "현대모비스", "sector": "그린카_하이브리드카/전기차", "theme": "그린카_하이브리드카/전기차", "rate": "+6.41%", "rate_num": 6.41, "today_amt_num": 322051, "today_amt": "3,220억", "amt_num": 322051, "amount3d": "3,220억", "issue": "자동차 부품사의 변신은 무죄…CES서 로봇으로 새 먹거리 찾는다 [여車...", "yangbong": true, "top_rate": true, "rank": 8}, {"code": "028050", "name": "삼성E&A", "sector": "건설_해외건설", "theme": "건설_해외건설", "rate": "+5.99%", "rate_num": 5.99, "today_amt_num": 224719, "today_amt": "2,247억", "amt_num": 224719, "amount3d": "2,247억", "issue": "삼성 투자 확대에 실적 '날개'…삼성E&A, 수주 기대감↑ [종목현미경]", "yangbong": true, "top_rate": true, "rank": 9}, {"code": "086790", "name": "하나금융지주", "sector": "은행", "theme": "은행", "rate": "+1.87%", "rate_num": 1.87, "today_amt_num": 203184, "today_amt": "2,031억", "amt_num": 203184, "amount3d": "2,031억", "issue": "1300원대 중반으로 오른 환율…美 물가·엔화 향방 주목[주간외환전망...", "yangbong": false, "top_rate": false, "rank": 10}, {"code": "035420", "name": "NAVER", "sector": "SNS(Social Network Service)", "theme": "SNS(Social Network Service)", "rate": "+1.01%", "rate_num": 1.01, "today_amt_num": 195926, "today_amt": "1,959억", "amt_num": 195926, "amount3d": "1,959억", "issue": "식사 한번 하시죠[EDITOR's LETTER]", "yangbong": true, "top_rate": false, "rank": 11}, {"code": "064400", "name": "LG씨엔에스", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "-1.42%", "rate_num": -1.42, "today_amt_num": 191718, "today_amt": "1,917억", "amt_num": 191718, "amount3d": "1,917억", "issue": "“진작 살 걸” 한 달 새 66%나 급등…앤트로픽에 서학개미 무려 1조 ...", "yangbong": true, "top_rate": false, "rank": 12}, {"code": "034020", "name": "두산에너빌리티", "sector": "원자력_기자재", "theme": "원자력_기자재", "rate": "+4.92%", "rate_num": 4.92, "today_amt_num": 184332, "today_amt": "1,843억", "amt_num": 184332, "amount3d": "1,843억", "issue": "역대급 실적 소식에 주식 샀더니 주가는 ‘뚝뚝’…“도대체 이유가 ...", "yangbong": true, "top_rate": false, "rank": 13}, {"code": "005380", "name": "현대차", "sector": "그린카_하이브리드카/전기차", "theme": "그린카_하이브리드카/전기차", "rate": "+3.58%", "rate_num": 3.58, "today_amt_num": 177383, "today_amt": "1,773억", "amt_num": 177383, "amount3d": "1,773억", "issue": "보이스피싱 당했다면 카드사 한 곳에만 신고…보유 카드 일괄 정지", "yangbong": true, "top_rate": false, "rank": 14}, {"code": "006400", "name": "삼성SDI", "sector": "그린카_하이브리드카/전기차", "theme": "그린카_하이브리드카/전기차", "rate": "-0.84%", "rate_num": -0.84, "today_amt_num": 166313, "today_amt": "1,663억", "amt_num": 166313, "amount3d": "1,663억", "issue": "[단독]LG엔솔에 유치권 걸었던 제일엠앤에스 캐나다법인, 회생절차", "yangbong": false, "top_rate": false, "rank": 15}, {"code": "207940", "name": "삼성바이오로직스", "sector": "바이오·제약", "theme": "바이오·제약", "rate": "-1.71%", "rate_num": -1.71, "today_amt_num": 158273, "today_amt": "1,582억", "amt_num": 158273, "amount3d": "1,582억", "issue": "[이번주 증시는?]바닥 찍고 반등했지만…외국인 11조 매도 여전", "yangbong": false, "top_rate": false, "rank": 16}, {"code": "012450", "name": "한화에어로스페이스", "sector": "방산·우주항공", "theme": "방산·우주항공", "rate": "-0.47%", "rate_num": -0.47, "today_amt_num": 155013, "today_amt": "1,550억", "amt_num": 155013, "amount3d": "1,550억", "issue": "일주일새 100% 뛴 주식이…반도체주도 웃었다 [김근희의 증시 랩업]", "yangbong": false, "top_rate": false, "rank": 17}, {"code": "068270", "name": "셀트리온", "sector": "바이오_바이오시밀러/베터", "theme": "바이오_바이오시밀러/베터", "rate": "-1.17%", "rate_num": -1.17, "today_amt_num": 151126, "today_amt": "1,511억", "amt_num": 151126, "amount3d": "1,511억", "issue": "美 '임상 간소화 호재'에 셀트리온·삼성바이오에피스 향후 행보는?", "yangbong": false, "top_rate": false, "rank": 18}, {"code": "105560", "name": "KB금융", "sector": "은행", "theme": "은행", "rate": "+0.66%", "rate_num": 0.66, "today_amt_num": 148384, "today_amt": "1,483억", "amt_num": 148384, "amount3d": "1,483억", "issue": "[2026결산/금융] 이자장사 넘어 성장금융으로…금융지주, 체질개선 시...", "yangbong": true, "top_rate": false, "rank": 19}, {"code": "136540", "name": "윈스테크넷", "sector": "보안_인터넷", "theme": "보안_인터넷", "rate": "+6.33%", "rate_num": 6.33, "today_amt_num": 144461, "today_amt": "1,444억", "amt_num": 144461, "amount3d": "1,444억", "issue": "잇단 은행권 해킹에 들썩이는 보안株…다우데이타 상한가[코주부]", "yangbong": true, "top_rate": true, "rank": 20}, {"code": "277810", "name": "레인보우로보틱스", "sector": "로봇·자동화", "theme": "로봇·자동화", "rate": "-3.80%", "rate_num": -3.8, "today_amt_num": 142411, "today_amt": "1,424억", "amt_num": 142411, "amount3d": "1,424억", "issue": "외국인 연일 '팔자'…되돌아간 美 반도체 훈풍 [마켓인사이트]", "yangbong": false, "top_rate": false, "rank": 21}, {"code": "036930", "name": "주성엔지니어링", "sector": "AMOLED_장비", "theme": "AMOLED_장비", "rate": "-1.75%", "rate_num": -1.75, "today_amt_num": 141141, "today_amt": "1,411억", "amt_num": 141141, "amount3d": "1,411억", "issue": "“증시 반등땐 다시 반도체?”…반토막 난 삼전닉스 노리는 개미들, ...", "yangbong": false, "top_rate": false, "rank": 22}, {"code": "017670", "name": "SK텔레콤", "sector": "클라우드 컴퓨팅", "theme": "클라우드 컴퓨팅", "rate": "+0.28%", "rate_num": 0.28, "today_amt_num": 140138, "today_amt": "1,401억", "amt_num": 140138, "amount3d": "1,401억", "issue": "인스타 즐기면 뮤즈, 네이버 단골은 버드…내게 맞는 AI 비서는?[AI대리...", "yangbong": true, "top_rate": false, "rank": 23}, {"code": "010120", "name": "LS ELECTRIC", "sector": "그린카_하이브리드카/전기차", "theme": "그린카_하이브리드카/전기차", "rate": "+2.71%", "rate_num": 2.71, "today_amt_num": 135014, "today_amt": "1,350억", "amt_num": 135014, "amount3d": "1,350억", "issue": "AI전력망 게임체인저 ‘반도체변압기’…LS일렉, 美서 기술특허 받았...", "yangbong": true, "top_rate": false, "rank": 24}, {"code": "329180", "name": "HD현대중공업", "sector": "조선·해운", "theme": "조선·해운", "rate": "+7.72%", "rate_num": 7.72, "today_amt_num": 133722, "today_amt": "1,337억", "amt_num": 133722, "amount3d": "1,337억", "issue": "역대급 실적 소식에 주식 샀더니 주가는 ‘뚝뚝’…“도대체 이유가 ...", "yangbong": true, "top_rate": true, "rank": 25}, {"code": "066570", "name": "LG전자", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+0.31%", "rate_num": 0.31, "today_amt_num": 132478, "today_amt": "1,324억", "amt_num": 132478, "amount3d": "1,324억", "issue": "삼성중공업, 美 전투함 정비 자격 땄다…MRO 수주전 합류", "yangbong": true, "top_rate": false, "rank": 26}, {"code": "018260", "name": "삼성에스디에스", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "-1.89%", "rate_num": -1.89, "today_amt_num": 131837, "today_amt": "1,318억", "amt_num": 131837, "amount3d": "1,318억", "issue": "“진작 살 걸” 한 달 새 66%나 급등…앤트로픽에 서학개미 무려 1조 ...", "yangbong": false, "top_rate": false, "rank": 27}, {"code": "034730", "name": "SK", "sector": "클라우드 컴퓨팅", "theme": "클라우드 컴퓨팅", "rate": "-4.82%", "rate_num": -4.82, "today_amt_num": 131684, "today_amt": "1,316억", "amt_num": 131684, "amount3d": "1,316억", "issue": "\"60만전자\" vs \"23만전자\"…SK하닉도 105만~380만원, 증권가 전망 '극과...", "yangbong": false, "top_rate": false, "rank": 28}, {"code": "047050", "name": "포스코인터내셔널", "sector": "희소금속", "theme": "희소금속", "rate": "+1.01%", "rate_num": 1.01, "today_amt_num": 113338, "today_amt": "1,133억", "amt_num": 113338, "amount3d": "1,133억", "issue": "일주일새 100% 뛴 주식이…반도체주도 웃었다 [김근희의 증시 랩업]", "yangbong": true, "top_rate": false, "rank": 29}, {"code": "115440", "name": "우리넷", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+22.27%", "rate_num": 22.27, "today_amt_num": 110542, "today_amt": "1,105억", "amt_num": 110542, "amount3d": "1,105억", "issue": "ETRI, AI 네이티브 시대를 대비한 ‘SW기반 네트워킹 자동화’ 기술 공...", "yangbong": true, "top_rate": true, "rank": 30}, {"code": "373220", "name": "LG에너지솔루션", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "-1.95%", "rate_num": -1.95, "today_amt_num": 102664, "today_amt": "1,026억", "amt_num": 102664, "amount3d": "1,026억", "issue": "역대급 실적 소식에 주식 샀더니 주가는 ‘뚝뚝’…“도대체 이유가 ...", "yangbong": false, "top_rate": false, "rank": 31}, {"code": "000270", "name": "기아", "sector": "그린카_하이브리드카/전기차", "theme": "그린카_하이브리드카/전기차", "rate": "+1.47%", "rate_num": 1.47, "today_amt_num": 101822, "today_amt": "1,018억", "amt_num": 101822, "amount3d": "1,018억", "issue": "현대차·기아, 실적 회복할 수 있을까…북미·유럽 '영업 베테랑' 중용...", "yangbong": true, "top_rate": false, "rank": 32}, {"code": "437730", "name": "삼현", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "-1.22%", "rate_num": -1.22, "today_amt_num": 100444, "today_amt": "1,004억", "amt_num": 100444, "amount3d": "1,004억", "issue": "[서울데이터랩]개장 직후 인기 검색 종목 20選", "yangbong": false, "top_rate": false, "rank": 33}, {"code": "278470", "name": "에이피알", "sector": "화장품·미용", "theme": "화장품·미용", "rate": "-4.36%", "rate_num": -4.36, "today_amt_num": 95863, "today_amt": "958억", "amt_num": 95863, "amount3d": "958억", "issue": "뷰티 숏폼 260만 건 보니…11월 콜라겐·PDRN 제친 화장품 성분은? [룩...", "yangbong": false, "top_rate": false, "rank": 34}, {"code": "471800", "name": "에이엘로봇", "sector": "로봇·자동화", "theme": "로봇·자동화", "rate": "+13.38%", "rate_num": 13.38, "today_amt_num": 93173, "today_amt": "931억", "amt_num": 93173, "amount3d": "931억", "issue": "거래대금 상위 수급 유입", "yangbong": true, "top_rate": true, "rank": 35}, {"code": "000150", "name": "두산", "sector": "기계_건설기계", "theme": "기계_건설기계", "rate": "+7.48%", "rate_num": 7.48, "today_amt_num": 92682, "today_amt": "926억", "amt_num": 92682, "amount3d": "926억", "issue": "AI 힘 싣고 오너 3·5세 키우고…올해 재계 인사 뜯어보니", "yangbong": true, "top_rate": true, "rank": 36}, {"code": "054920", "name": "한컴위드", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+8.90%", "rate_num": 8.9, "today_amt_num": 88835, "today_amt": "888억", "amt_num": 88835, "amount3d": "888억", "issue": "잇단 은행권 해킹에 들썩이는 보안株…다우데이타 상한가[코주부]", "yangbong": true, "top_rate": true, "rank": 37}, {"code": "028260", "name": "삼성물산", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+1.19%", "rate_num": 1.19, "today_amt_num": 88257, "today_amt": "882억", "amt_num": 88257, "amount3d": "882억", "issue": "올해 도시정비 큰 장…‘투톱’ 압구정엔 현대, 여의도엔 래미안", "yangbong": true, "top_rate": false, "rank": 38}, {"code": "267260", "name": "HD현대일렉트릭", "sector": "전력·원전", "theme": "전력·원전", "rate": "+0.54%", "rate_num": 0.54, "today_amt_num": 87200, "today_amt": "872억", "amt_num": 87200, "amount3d": "872억", "issue": "“증시 반등땐 다시 반도체?”…반토막 난 삼전닉스 노리는 개미들, ...", "yangbong": true, "top_rate": false, "rank": 39}, {"code": "263860", "name": "지니언스", "sector": "보안·인증", "theme": "보안·인증", "rate": "+0.31%", "rate_num": 0.31, "today_amt_num": 86589, "today_amt": "865억", "amt_num": 86589, "amount3d": "865억", "issue": "코스피 빠질 때 나홀로 527% 폭등…‘안랩’에 무슨 일이", "yangbong": true, "top_rate": false, "rank": 40}, {"code": "010140", "name": "삼성중공업", "sector": "조선_해양플랜트", "theme": "조선_해양플랜트", "rate": "+4.36%", "rate_num": 4.36, "today_amt_num": 83688, "today_amt": "836억", "amt_num": 83688, "amount3d": "836억", "issue": "삼성중공업, 美 전투함 정비 자격 땄다…MRO 수주전 합류", "yangbong": true, "top_rate": false, "rank": 41}, {"code": "055550", "name": "신한지주", "sector": "은행", "theme": "은행", "rate": "+1.34%", "rate_num": 1.34, "today_amt_num": 79570, "today_amt": "795억", "amt_num": 79570, "amount3d": "795억", "issue": "1300원대 중반으로 오른 환율…美 물가·엔화 향방 주목[주간외환전망...", "yangbong": true, "top_rate": false, "rank": 42}, {"code": "012210", "name": "삼미금속", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+17.66%", "rate_num": 17.66, "today_amt_num": 76164, "today_amt": "761억", "amt_num": 76164, "amount3d": "761억", "issue": "작은 기업 키웠더니 이익 두 배…IBK투자증권 '중기금융' 승부수", "yangbong": true, "top_rate": true, "rank": 43}, {"code": "042700", "name": "한미반도체", "sector": "반도체·HBM", "theme": "반도체·HBM", "rate": "-1.22%", "rate_num": -1.22, "today_amt_num": 76101, "today_amt": "761억", "amt_num": 76101, "amount3d": "761억", "issue": "통 크게 6억달러 쐈다…마이크론 속내는 [B급기자의 B급리포트]", "yangbong": false, "top_rate": false, "rank": 44}, {"code": "196170", "name": "알테오젠", "sector": "바이오·제약", "theme": "바이오·제약", "rate": "+3.43%", "rate_num": 3.43, "today_amt_num": 75429, "today_amt": "754억", "amt_num": 75429, "amount3d": "754억", "issue": "외국인 연일 '팔자'…되돌아간 美 반도체 훈풍 [마켓인사이트]", "yangbong": true, "top_rate": false, "rank": 45}, {"code": "298380", "name": "에이비엘바이오", "sector": "바이오·제약", "theme": "바이오·제약", "rate": "+9.50%", "rate_num": 9.5, "today_amt_num": 75126, "today_amt": "751억", "amt_num": 75126, "amount3d": "751억", "issue": "中 바이오사이토젠, 한국법인 설립…K바이오 협력 확대", "yangbong": true, "top_rate": true, "rank": 46}, {"code": "493410", "name": "넥스아이", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+13.18%", "rate_num": 13.18, "today_amt_num": 74521, "today_amt": "745억", "amt_num": 74521, "amount3d": "745억", "issue": "거래대금 상위 수급 유입", "yangbong": true, "top_rate": true, "rank": 47}, {"code": "032190", "name": "다우데이타", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+29.85%", "rate_num": 29.85, "today_amt_num": 73108, "today_amt": "731억", "amt_num": 73108, "amount3d": "731억", "issue": "잇단 은행권 해킹에 들썩이는 보안株…다우데이타 상한가[코주부]", "yangbong": true, "top_rate": true, "rank": 48}, {"code": "032830", "name": "삼성생명", "sector": "보험_생명보험", "theme": "보험_생명보험", "rate": "+1.15%", "rate_num": 1.15, "today_amt_num": 72624, "today_amt": "726억", "amt_num": 72624, "amount3d": "726억", "issue": "'500만닉스' 전망에 몰빵했다가 '120만닉스' 공포에 팔고 우울증 걸린...", "yangbong": true, "top_rate": false, "rank": 49}, {"code": "086280", "name": "현대글로비스", "sector": "운송_육상운송", "theme": "운송_육상운송", "rate": "+2.54%", "rate_num": 2.54, "today_amt_num": 69722, "today_amt": "697억", "amt_num": 69722, "amount3d": "697억", "issue": "기아·현대위아·삼성重…42개사 공정거래 자율준수 우수기업 선정", "yangbong": true, "top_rate": false, "rank": 50}, {"code": "000810", "name": "삼성화재", "sector": "보험_손해보험", "theme": "보험_손해보험", "rate": "+1.25%", "rate_num": 1.25, "today_amt_num": 69661, "today_amt": "696억", "amt_num": 69661, "amount3d": "696억", "issue": "[2026결산/보험] 새 주인 찾고 해외 영토 넓히고…M&A로 다시 짜는 보...", "yangbong": true, "top_rate": false, "rank": 51}, {"code": "042510", "name": "라온시큐어", "sector": "보안·인증", "theme": "보안·인증", "rate": "+0.92%", "rate_num": 0.92, "today_amt_num": 68211, "today_amt": "682억", "amt_num": 68211, "amount3d": "682억", "issue": "[특징주] 보안株, 잇단 금융권 해킹 사고에 강세… 다우데이타, 27% 급...", "yangbong": true, "top_rate": false, "rank": 52}, {"code": "298040", "name": "효성중공업", "sector": "전력·원전", "theme": "전력·원전", "rate": "+0.50%", "rate_num": 0.5, "today_amt_num": 68030, "today_amt": "680억", "amt_num": 68030, "amount3d": "680억", "issue": "효성重 '안정성' vs LS일렉 '소형화'…반도체 변압기 기술 경쟁", "yangbong": false, "top_rate": false, "rank": 53}, {"code": "005490", "name": "POSCO홀딩스", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+1.85%", "rate_num": 1.85, "today_amt_num": 67526, "today_amt": "675억", "amt_num": 67526, "amount3d": "675억", "issue": "미식으로 떠보내는 2026년…오크우드 프리미어 인천 [미각지대]", "yangbong": true, "top_rate": false, "rank": 54}, {"code": "042660", "name": "한화오션", "sector": "조선_해양플랜트", "theme": "조선_해양플랜트", "rate": "+5.62%", "rate_num": 5.62, "today_amt_num": 66996, "today_amt": "669억", "amt_num": 66996, "amount3d": "669억", "issue": "바다 위에 '원전' 띄운다...한화 '출사표'", "yangbong": true, "top_rate": false, "rank": 55}, {"code": "353200", "name": "대덕전자", "sector": "반도체·HBM", "theme": "반도체·HBM", "rate": "-0.82%", "rate_num": -0.82, "today_amt_num": 63538, "today_amt": "635억", "amt_num": 63538, "amount3d": "635억", "issue": "美 반도체주 훈풍에 기판주도 들썩…LG이노텍 7%↑[핫종목]", "yangbong": false, "top_rate": false, "rank": 56}, {"code": "345290", "name": "영광와이케이엠씨", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+2.83%", "rate_num": 2.83, "today_amt_num": 62535, "today_amt": "625억", "amt_num": 62535, "amount3d": "625억", "issue": "거래대금 상위 수급 유입", "yangbong": true, "top_rate": false, "rank": 57}, {"code": "222800", "name": "심텍", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "-0.64%", "rate_num": -0.64, "today_amt_num": 61169, "today_amt": "611억", "amt_num": 61169, "amount3d": "611억", "issue": "[이번주 증시는?]바닥 찍고 반등했지만…외국인 11조 매도 여전", "yangbong": true, "top_rate": false, "rank": 58}, {"code": "035720", "name": "카카오", "sector": "SNS(Social Network Service)", "theme": "SNS(Social Network Service)", "rate": "+1.73%", "rate_num": 1.73, "today_amt_num": 60473, "today_amt": "604억", "amt_num": 60473, "amount3d": "604억", "issue": "AI가 키운 '디지털 출처 증명' 시장…2033년 22조원으로 커진다", "yangbong": true, "top_rate": false, "rank": 59}, {"code": "015760", "name": "한국전력", "sector": "전력·원전", "theme": "전력·원전", "rate": "-4.18%", "rate_num": -4.18, "today_amt_num": 59311, "today_amt": "593억", "amt_num": 59311, "amount3d": "593억", "issue": "'광고천재'의 '서울 원전 유치 환영'…전기 길목 갈등, 美서도 [황덕현...", "yangbong": false, "top_rate": false, "rank": 60}, {"code": "347850", "name": "디앤디파마텍", "sector": "개별이슈주", "theme": "개별이슈주", "rate": "+6.43%", "rate_num": 6.43, "today_amt_num": 57089, "today_amt": "570억", "amt_num": 57089, "amount3d": "570억", "issue": "\"K-바이오 절망적 상황\" 기술수출 뼈아픈 '역성장'...돈줄도 막혔다", "yangbong": true, "top_rate": true, "rank": 61}, {"code": "009540", "name": "HD한국조선해양", "sector": "조선_해양플랜트", "theme": "조선_해양플랜트", "rate": "+5.38%", "rate_num": 5.38, "today_amt_num": 56436, "today_amt": "564억", "amt_num": 56436, "amount3d": "564억", "issue": "“유산균으로 숙성시킨 2, 3등급 한우, 1+ 제쳐”… 수출길도 넓힌다...", "yangbong": true, "top_rate": false, "rank": 62}, {"code": "008970", "name": "KBI동양철관", "sector": "강관", "theme": "강관", "rate": "+3.12%", "rate_num": 3.12, "today_amt_num": 55029, "today_amt": "550억", "amt_num": 55029, "amount3d": "550억", "issue": "[특징주] 중소 철강주, 트럼프 '알래스카 LNG' 재언급에 강세(종합)", "yangbong": true, "top_rate": false, "rank": 63}];
+  const investorData = [];
+  let isSectorStrongOnly = true;
+  let isRankYbOnly = true;
+
+  function toggleSectorFilter() {
+    isSectorStrongOnly = !isSectorStrongOnly;
+    const btn = document.getElementById("sectorFilterBtn");
+    btn.classList.toggle("off", !isSectorStrongOnly);
+    btn.innerText = isSectorStrongOnly ? "ON" : "OFF (전체)";
+    renderSectorTab();
+  }
+
+  function toggleYbFilter() {
+    isRankYbOnly = !isRankYbOnly;
+    const btn = document.getElementById("ybFilterBtn");
+    btn.classList.toggle("off", !isRankYbOnly);
+    btn.innerText = isRankYbOnly ? "ON" : "OFF (전체)";
+    renderRankTab();
+  }
+
+  function renderSectorTab() {
+    const filtered = isSectorStrongOnly
+      ? rawStockData.filter(s => s.yangbong && s.top_rate)
+      : rawStockData;
+
+    const groups = {};
+    filtered.forEach(s => {
+      const key = s.theme || s.sector || "개별이슈주";
+      if (!groups[key]) groups[key] = { stocks: [], totalTodayAmt: 0 };
+      groups[key].stocks.push(s);
+      groups[key].totalTodayAmt += s.today_amt_num;
+    });
+
+    const sortedEntries = Object.entries(groups).sort((a, b) => {
+      if (a[0] === "개별이슈주") return 1;
+      if (b[0] === "개별이슈주") return -1;
+      return b[1].totalTodayAmt - a[1].totalTodayAmt;
+    });
+
+    const top3 = sortedEntries.filter(e => e[0] !== "개별이슈주").slice(0, 3);
+    document.getElementById("topThemesBox").innerHTML = top3.length
+      ? top3.map(([name, info], idx) => {
+          const avg = info.stocks.reduce((acc, cur) => acc + cur.rate_num, 0) / info.stocks.length;
+          return `<span class="theme-pill">${idx + 1}. ${name} (${avg >= 0 ? '+' : ''}${avg.toFixed(1)}%)</span>`;
+        }).join("")
+      : `<span style="font-size:12px; color:#9ca3af;">조건에 맞는 강한 주도 섹터가 없습니다. 필터를 OFF 해보세요.</span>`;
+
+    document.getElementById("sectorListBox").innerHTML = sortedEntries.map(([groupName, info]) => {
+      info.stocks.sort((a, b) => b.rate_num - a.rate_num);
+      const leader = info.stocks[0];
+      return `
+        <div class="theme-card">
+          <div class="theme-header" onclick="this.nextElementSibling.classList.toggle('hidden')">
+            <span class="theme-name">📌 ${groupName} (${info.stocks.length})</span>
+            <div class="theme-meta">
+              <span class="${leader.rate_num >= 0 ? 'up' : 'down'}">대장 ${leader.rate}</span>
+              <span style="color:#9ca3af; font-size:12px;">▼</span>
+            </div>
+          </div>
+          <div class="stock-list">
+            ${info.stocks.map(st => `
+              <div class="stock-item">
+                <div class="stock-top">
+                  <div>
+                    <span class="stock-name">${st.name}</span>
+                    ${st.yangbong ? '<span class="tag-yb">양봉</span>' : ''}
+                    <span class="stock-sub">당일 ${st.today_amt}</span>
+                  </div>
+                  <span class="${st.rate_num >= 0 ? 'up' : 'down'}">${st.rate}</span>
+                </div>
+                <div class="issue-tag">💡 ${st.issue}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderRankTab() {
+    const list = isRankYbOnly ? rawStockData.filter(s => s.yangbong) : rawStockData;
+    document.getElementById("rankListBox").innerHTML = list.map((st, idx) => `
+      <div class="rank-card">
+        <div class="rank-left">
+          <div class="rank-num ${idx < 3 ? 'top3' : ''}">${st.rank}</div>
+          <div>
+            <div class="stock-name">
+              ${st.name}
+              ${st.yangbong ? '<span class="tag-yb">양봉</span>' : ''}
+              <span class="stock-sub">[${st.theme}]</span>
+            </div>
+            <div style="font-size:12px; color:#9ca3af; margin-top:3px;">3일 누적: <strong style="color:#e5e7eb;">${st.amount3d}</strong> (당일 ${st.today_amt})</div>
+            <div class="issue-tag" style="margin-top:5px;">💡 ${st.issue}</div>
+          </div>
+        </div>
+        <div class="${st.rate_num >= 0 ? 'up' : 'down'}" style="margin-left:8px; white-space:nowrap;">${st.rate}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderInvestorTab() {
+    const box = document.getElementById("investorListBox");
+    if (!investorData.length) {
+      box.innerHTML = `<div style="text-align:center; color:#9ca3af; padding:30px 0; font-size:13px;">장 시작 전이거나 수급 집계 데이터가 아직 없습니다.</div>`;
+      return;
+    }
+    box.innerHTML = investorData.map((inv, idx) => `
+      <div class="rank-card">
+        <div class="rank-left">
+          <div class="rank-num ${idx < 3 ? 'top3' : ''}">${inv.rank}</div>
+          <div>
+            <div class="stock-name">
+              ${inv.name}
+              ${inv.is_leader ? '<span class="tag-leader">⭐주도주</span>' : ''}
+              <span class="stock-sub">[${inv.market} · ${inv.theme}]</span>
+            </div>
+            <div class="inv-badge">합계: <strong>${inv.tot_str}</strong> (외인 ${inv.frgn_str} / 기관 ${inv.orgn_str})</div>
+            <div class="issue-tag" style="margin-top:5px;">💡 ${inv.issue}</div>
+          </div>
+        </div>
+        <div class="${inv.rate_num >= 0 ? 'up' : 'down'}" style="margin-left:8px; white-space:nowrap;">${inv.rate}</div>
+      </div>
+    `).join("");
+  }
+
+  function switchTab(tabName, btn) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("view-sector").classList.toggle("hidden", tabName !== "sector");
+    document.getElementById("view-rank").classList.toggle("hidden", tabName !== "rank");
+    document.getElementById("view-investor").classList.toggle("hidden", tabName !== "investor");
+  }
+
+  renderSectorTab();
+  renderRankTab();
+  renderInvestorTab();
+</script>
+</body>
+</html>
